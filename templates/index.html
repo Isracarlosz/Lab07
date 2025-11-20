@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Catálogo Cloud AWS</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; max-width: 1000px; margin: 0 auto; background: #f4f7f6; padding: 20px; }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        
+        /* PANEL TIPO DE CAMBIO */
+        .tasas-panel { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center; margin-bottom: 30px; }
+        .tasas-text { font-size: 1.2em; font-weight: bold; color: #007bff; }
+
+        /* GRID DEL CATÁLOGO */
+        .catalogo { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); 
+            gap: 25px; 
+        }
+        
+        .card { 
+            background: white; 
+            border-radius: 12px; 
+            overflow: hidden; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            transition: transform 0.3s ease;
+        }
+        .card:hover { transform: translateY(-5px); }
+        
+        .card-img { 
+            width: 100%; 
+            height: 180px; 
+            object-fit: cover; 
+            border-bottom: 1px solid #eee;
+        }
+        
+        .card-body { padding: 20px; }
+        .card-title { margin: 0 0 10px; font-size: 1.4em; color: #2c3e50; }
+        .card-meta { color: #7f8c8d; font-size: 0.9em; margin-bottom: 15px; }
+        .card-price { 
+            display: block; 
+            font-size: 1.5em; 
+            color: #27ae60; 
+            font-weight: bold; 
+            text-align: right; 
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🚘 Catálogo de Vehículos (AWS Lambda)</h1>
+
+    <!-- SECCIÓN 1: API EXTERNA (Tipo de Cambio) -->
+    <div class="tasas-panel">
+        <div id="tasas" class="tasas-text">Cargando tipo de cambio...</div>
+    </div>
+
+    <!-- SECCIÓN 2: CATÁLOGO VISUAL (Solo Lectura) -->
+    <div id="catalogo" class="catalogo">
+        <!-- Las tarjetas se cargarán aquí -->
+    </div>
+
+    <script>
+        // Detectamos la URL de la API automáticamente
+        const API = window.location.href.replace(/\/$/, "");
+
+        // 1. Cargar Tipo de Cambio
+        async function cargarCambio() {
+            try {
+                const res = await fetch(`${API}/tipo-cambio`);
+                const d = await res.json();
+                document.getElementById('tasas').innerHTML = `
+                    🇺🇸 1 USD = <b>S/ ${d.PEN}</b>  &nbsp;|&nbsp;  
+                    🇪🇺 1 USD = <b>€ ${d.EUR}</b>
+                `;
+            } catch (e) {
+                document.getElementById('tasas').innerHTML = "Servicio de cambio no disponible";
+            }
+        }
+
+        // 2. Cargar Catálogo (Solo mostrar)
+        async function cargarAutos() {
+            try {
+                const res = await fetch(`${API}/vehiculos`);
+                const autos = await res.json();
+                const contenedor = document.getElementById('catalogo');
+                contenedor.innerHTML = '';
+
+                if (autos.length === 0) {
+                    contenedor.innerHTML = '<p style="text-align:center; grid-column: 1/-1;">No hay vehículos en el inventario.</p>';
+                    return;
+                }
+
+                autos.forEach(a => {
+                    // Lógica de imagen (Local vs URL)
+                    let img = a.imagen;
+                    if (!img.startsWith('http')) { 
+                        img = `/static/img/${img}`; 
+                    }
+
+                    contenedor.innerHTML += `
+                        <div class="card">
+                            <img src="${img}" class="card-img" onerror="this.src='https://via.placeholder.com/300x200?text=Sin+Foto'">
+                            <div class="card-body">
+                                <h3 class="card-title">${a.marca} ${a.modelo}</h3>
+                                <div class="card-meta">Año: ${a.anio}</div>
+                                <span class="card-price">$${a.precio.toLocaleString()}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (e) {
+                console.error("Error cargando autos:", e);
+            }
+        }
+
+        // Iniciar al cargar la página
+        cargarCambio();
+        cargarAutos();
+    </script>
+</body>
+</html>
